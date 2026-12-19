@@ -4,7 +4,6 @@
 #include "esp_http_client.h"
 #include "esp_log.h"
 #include "esp_netif.h"
-#include "esp_websocket_client.h"
 #include "esp_wifi.h"
 #include "mqtt_client.h"
 #include <stdio.h>
@@ -12,7 +11,6 @@
 
 static const char *TAG = "XIAOZHI_MCP";
 static esp_mqtt_client_handle_t mqtt_client = NULL;
-static esp_websocket_client_handle_t ws_client = NULL;
 
 static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t id, void *data) {
     assistant_ctx_t *ctx = (assistant_ctx_t *)arg;
