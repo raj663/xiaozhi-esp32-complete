@@ -12,6 +12,25 @@
 static const char *TAG = "XIAOZHI_MCP";
 static esp_mqtt_client_handle_t mqtt_client = NULL;
 
+static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data) {
+    (void)handler_args;
+    (void)base;
+    esp_mqtt_event_handle_t event = (esp_mqtt_event_handle_t)event_data;
+    switch ((esp_mqtt_event_id_t)event_id) {
+        case MQTT_EVENT_CONNECTED:
+            ESP_LOGI(TAG, "MQTT connected");
+            break;
+        case MQTT_EVENT_DISCONNECTED:
+            ESP_LOGW(TAG, "MQTT disconnected");
+            break;
+        case MQTT_EVENT_DATA:
+            ESP_LOGI(TAG, "MQTT topic: %.*s", event->topic_len, event->topic);
+            break;
+        default:
+            break;
+    }
+}
+
 static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data) {
     (void)event_data;
     assistant_ctx_t *ctx = (assistant_ctx_t *)arg;
@@ -64,6 +83,27 @@ esp_err_t ota_check_xiaozhi(assistant_ctx_t *ctx) {
     ESP_LOGI(TAG, "OTA check status: %s", esp_err_to_name(err));
     esp_http_client_cleanup(client);
     return err;
+}
+
+esp_err_t transport_mqtt_start(assistant_ctx_t *ctx) {
+    if (mqtt_client != NULL) {
+        return ESP_OK;
+    }
+#ifdef XIAOZHI_MQTT_URI
+    esp_mqtt_client_config_t mqtt_cfg = {
+        .broker.address.uri = XIAOZHI_MQTT_URI,
+    };
+    mqtt_client = esp_mqtt_client_init(&mqtt_cfg);
+    if (!mqtt_client) {
+        return ESP_FAIL;
+    }
+    ESP_ERROR_CHECK(esp_mqtt_client_register_event(mqtt_client, ESP_EVENT_ANY_ID, mqtt_event_handler, ctx));
+    return esp_mqtt_client_start(mqtt_client);
+#else
+    (void)ctx;
+    ESP_LOGW(TAG, "XIAOZHI_MQTT_URI not defined; skipping MQTT start");
+    return ESP_OK;
+#endif
 }
 
 esp_err_t transport_ws_start(assistant_ctx_t *ctx) {
