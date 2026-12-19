@@ -1,0 +1,24 @@
+name: Build Xiaozhi ESP32
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.3.1
+          target: esp32
+          command: idf.py build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xiaozhi-esp32-bins
+          path: |
+            build/bootloader/bootloader.bin
+            build/partition_table/partition-table.bin
+            build/xiaozhi_esp32_complete.bin
